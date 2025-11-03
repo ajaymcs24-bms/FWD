@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rooms</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f9fafb;
+            text-align: center;
+            padding: 30px;
+        }
+        h1 { margin-bottom: 10px; }
+        .floor { margin: 30px auto; }
+        .floor h2 { color: #007BFF; }
+        .rooms {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-top: 10px;
+        }
+        .room {
+            width: 90px;
+            height: 90px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: 0.3s;
+            font-weight: bold;
+            flex-direction: column;
+        }
+        .room:hover { transform: scale(1.05); }
+        .occupied { background-color: #ff4d4d; color: white; }
+        .empty { background-color: #66bb6a; color: white; }
+        a.back {
+            display: block;
+            margin-top: 40px;
+            color: #007BFF;
+            text-decoration: none;
+        }
+    </style>
+</head>
+<body>
+    <h1 id="blockName"></h1>
+    <div id="floors"></div>
+    <a href="blocks-dashboard.html" class="back">⬅ Back to Blocks</a>
+
+    <script>
+        const facultyEmail = localStorage.getItem("facultyEmail");
+        if (!facultyEmail) {
+            alert("Please log in first.");
+            window.location.href = "login.html";
+        }
+
+        const params = new URLSearchParams(window.location.search);
+        const block = params.get("block");
+        const mode = localStorage.getItem("facultyAction");
+
+        document.getElementById("blockName").textContent =
+            block ? `${block} (${mode === "take" ? "Take Class" : "View Empty"})` : "Rooms";
+
+        const floorsContainer = document.getElementById("floors");
+        const floors = [
+            { name: "Ground Floor", prefix: 0 },
+            { name: "First Floor", prefix: 1 },
+            { name: "Second Floor", prefix: 2 }
+        ];
+
+        let roomStatus = JSON.parse(localStorage.getItem("roomStatus") || "{}");
+
+        floors.forEach(floor => {
+            const floorDiv = document.createElement("div");
+            floorDiv.classList.add("floor");
+
+            const title = document.createElement("h2");
+            title.textContent = floor.name;
+
+            const roomsDiv = document.createElement("div");
+            roomsDiv.classList.add("rooms");
+
+            for (let i = 1; i <= 5; i++) {
+                const roomNum = floor.prefix === 0 ? `0${i}` : `${floor.prefix}${i}`;
+                const key = `${block}-Room ${roomNum}`;
+                const status = (roomStatus[key] && roomStatus[key].status) || "empty";
+
+
+                const room = document.createElement("div");
+                room.classList.add("room", status === "occupied" ? "occupied" : "empty");
+                room.innerHTML = `<div>${roomNum}</div><small>${status === "occupied" ? "Not Empty" : "Empty"}</small>`;
+
+                room.onclick = () => handleRoomClick(block, roomNum, room);
+                roomsDiv.appendChild(room);
+            }
+
+            floorDiv.appendChild(title);
+            floorDiv.appendChild(roomsDiv);
+            floorsContainer.appendChild(floorDiv);
+        });
+
+        function handleRoomClick(block, roomNum, roomDiv) {
+            const key = `${block}-Room ${roomNum}`;
+            let roomStatus = JSON.parse(localStorage.getItem("roomStatus") || "{}");
+
+            if (mode === "take") {
+                const taking = confirm(`Mark Room ${roomNum} in ${block} as "Class Ongoing"? Click Cancel to mark as Empty.`);
+                roomStatus[key] = taking
+    ? { status: "occupied", startTime: Date.now() }
+    : { status: "empty" };
+
+                localStorage.setItem("roomStatus", JSON.stringify(roomStatus));
+                updateRoomUI(roomDiv, roomNum, taking);
+            } else {
+                const status = roomStatus[key] || "empty";
+                alert(`Room ${roomNum} in ${block} is currently ${status === "occupied" ? "NOT EMPTY 🚫" : "EMPTY ✅"}`);
+            }
+        }
+
+        function updateRoomUI(roomDiv, roomNum, occupied) {
+            roomDiv.className = "room " + (occupied ? "occupied" : "empty");
+            roomDiv.innerHTML = `<div>${roomNum}</div><small>${occupied ? "Not Empty" : "Empty"}</small>`;
+        }
+    </script>
+    <script src="reminder.js"></script>
+
+
+</body>
+</html>
